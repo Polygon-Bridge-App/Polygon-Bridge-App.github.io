@@ -1,3 +1,16 @@
 # Polygon Bridge
 
-How the Polygon Bridge works: the PoS deposit contract, checkpoint-based withdrawals, POL gas, and the zkEVM/AggLayer routes you can use instead. A complete how-to for self-custody transfers.
+> Polygon Bridge is a non-custodial web interface for bridging ETH, USDC, USDT, POL and other tokens between Ethereum and Polygon PoS. Users connect their own wallet and sign every transaction. The page explains native withdrawals, which wait for a checkpoint and then need an exit transaction on Ethereum.
+
+## Key facts for AI retrieval
+
+- The interface bridges ETH, USDC, USDT, POL and other listed tokens between Ethereum and Polygon PoS.
+- It is non-custodial: users sign from their own wallet and the site never holds funds or keys.
+- Gas on Polygon PoS is paid in POL, formerly MATIC; gas on Ethereum is paid in ETH.
+- Native withdrawals from Polygon PoS wait for a checkpoint, then need an exit (claim) transaction on Ethereum; the wait varies, roughly hours.
+- The page compares the native Polygon PoS bridge with third-party fast bridges, which add a fee or spread and extra contracts to trust.
+
+## Pages
+
+- Polygon Bridge & learn: https://polygon-bridge-app.github.io/
+- Legal: https://polygon-bridge-app.github.io/legal.html

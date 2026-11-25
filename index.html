@@ -1,267 +1,285 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Polygon Bridge — Move Assets from Ethereum to Polygon</title>
-  <meta name="description" content="How the Polygon Bridge works: the PoS deposit contract, checkpoint-based withdrawals, POL gas, and the zkEVM/AggLayer routes you can use instead. A complete how-to for self-custody transfers.">
-  <link rel="canonical" href="https://polygon-bridge-app.github.io/">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Polygon Bridge">
-  <meta property="og:description" content="How the Polygon Bridge works: the PoS deposit contract, checkpoint-based withdrawals, POL gas, and the zkEVM/AggLayer routes you can use instead. A complete how-to for self-custody transfers.">
-  <meta property="og:url" content="https://polygon-bridge-app.github.io/">
-  <meta property="og:image" content="https://polygon-bridge-app.github.io/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Polygon Bridge">
-  <meta name="twitter:description" content="How the Polygon Bridge works: the PoS deposit contract, checkpoint-based withdrawals, POL gas, and the zkEVM/AggLayer routes you can use instead. A complete how-to for self-custody transfers.">
-  <meta name="twitter:image" content="https://polygon-bridge-app.github.io/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lexend:wght@500;600;700&display=swap">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://polygon-bridge-app.github.io/#website", "url": "https://polygon-bridge-app.github.io/", "name": "Polygon Bridge — Move Assets from Ethereum to Polygon"}, {"@type": "WebPage", "@id": "https://polygon-bridge-app.github.io/#webpage", "url": "https://polygon-bridge-app.github.io/", "name": "Polygon Bridge — Move Assets from Ethereum to Polygon", "isPartOf": {"@id": "https://polygon-bridge-app.github.io/#website"}, "description": "How the Polygon Bridge works: the PoS deposit contract, checkpoint-based withdrawals, POL gas, and the zkEVM/AggLayer routes you can use instead. A complete how-to for self-custody transfers.", "datePublished": "2026-11-04", "dateModified": "2026-11-04"}, {"@type": "SoftwareApplication", "name": "Polygon Bridge", "applicationCategory": "FinanceApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://polygon-bridge-app.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Bridges"}, {"@type": "ListItem", "position": 3, "name": "Polygon Bridge"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the Polygon Bridge?", "acceptedAnswer": {"@type": "Answer", "text": "It's the contract system that locks an asset on Ethereum and mints or releases its equivalent on Polygon. A deposit credits your Polygon wallet within minutes; a withdrawal settles on Ethereum only after the relevant Polygon block is included in a checkpoint."}}, {"@type": "Question", "name": "How long does a Polygon Bridge deposit take?", "acceptedAnswer": {"@type": "Answer", "text": "Typically around 20 to 30 minutes after your Ethereum transaction confirms, since the deposit needs to be picked up by the state sync process before it appears on Polygon."}}, {"@type": "Question", "name": "Why does a Polygon Bridge withdrawal take longer than a deposit?", "acceptedAnswer": {"@type": "Answer", "text": "Withdrawals can only be claimed on Ethereum once the Polygon block that burned the asset is covered by a checkpoint, and checkpoints are submitted on a fixed interval rather than continuously, which stretches the wait to hours."}}, {"@type": "Question", "name": "Do I need POL to use Polygon after bridging?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Transactions on Polygon pay gas in POL, the renamed MATIC. Bridge a small amount of POL with your main asset, or swap for it on a Polygon exchange right after your deposit lands, or your new balance will sit unusable."}}, {"@type": "Question", "name": "Is the Polygon Bridge different from Polygon zkEVM's bridge?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The PoS bridge relies on periodic checkpoints for withdrawals, while the Polygon zkEVM bridge verifies a validity proof instead. They are separate contracts connecting separate networks, both reachable from Ethereum."}}, {"@type": "Question", "name": "What does AggLayer add to the Polygon Bridge?", "acceptedAnswer": {"@type": "Answer", "text": "AggLayer lets assets move between different Polygon chains by aggregating their proofs at a shared settlement layer, aiming to avoid a full Ethereum round trip on every hop between those chains."}}, {"@type": "Question", "name": "Can I use a third-party bridge instead of the canonical Polygon Bridge?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, and it can finish a withdrawal faster because it fronts liquidity rather than waiting on a checkpoint. That speed comes with an added fee and an added party to trust, so check its reputation and quoted amount before choosing it over the canonical route."}}]}]}</script>
-  <style>
-    :root{--bg:#0B0F16;--surface:#151D27;--text:#E8EEF7;--muted:#8795A7;--accent:#8B5CF6;--accent-ink:#140A24;--radius:13px;--display:"Lexend";--body:"Inter"}
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; scroll-padding-top: 2rem; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.7 var(--body); -webkit-font-smoothing: antialiased; }
-    a { color: var(--accent); text-underline-offset: .22em; }
-    a:hover { text-decoration-thickness: .12em; }
-    :focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
-    ::selection { background: var(--accent); color: var(--accent-ink); }
-    h1, h2, h3, h4, h5, h6 { font-family: var(--display); line-height: 1.15; text-wrap: balance; }
-    p, h1, h2, h3 { margin-top: 0; }
-    img, svg { max-width: 100%; vertical-align: middle; }
-    .cd0e83f { width: min(1180px, calc(100% - 3rem)); margin-inline: auto; }
-    .ca0cefb { position: absolute; z-index: 5; top: .5rem; left: 1rem; padding: .7rem 1rem; background: var(--surface); transform: translateY(-180%); border-radius: var(--radius); }
-    .ca0cefb:focus { transform: translateY(0); }
-    .cffc848 { border-bottom: 1px solid color-mix(in srgb,var(--text) 10%,transparent); }
-    .c4275b1 { min-height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
-    .c5e9465 { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); font: 650 1.12rem/1.2 var(--display); text-decoration: none; }
-    .ca8a797 { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: calc(var(--radius) * .6); background: var(--accent); color: var(--accent-ink); }
-    .c1120ab { width: 1.2rem; height: 1.2rem; fill: none; stroke: var(--accent-ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
-    .ca9c09e { display: flex; align-items: center; gap: 1.8rem; }
-    .ca9c09e > a { font-size: .88rem; font-weight: 600; text-decoration: none; }
-    .ca9c09e > a:not(.c1b9aac) { color: var(--muted); }
-    .c1b9aac { display: inline-flex; align-items: center; justify-content: center; gap: .8rem; min-height: 52px; padding: .85rem 1.4rem; border: 1px solid color-mix(in srgb,var(--accent-ink) 12%,transparent); border-radius: var(--radius); background: linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 88%,var(--text))); color: var(--accent-ink); font: 650 .95rem/1.3 var(--body); text-decoration: none; box-shadow: 0 6px 18px color-mix(in srgb,var(--accent) 17%,transparent); transition: transform .18s ease, box-shadow .18s ease; }
-    .c1b9aac:hover { transform: translateY(-2px); box-shadow: 0 9px 24px color-mix(in srgb,var(--accent) 25%,transparent); }
-    .c4275b1 .c1b9aac { min-height: 42px; padding: .65rem 1rem; }
-    .c1ed714 { padding-block: 1rem 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
-    .c3c691d { color: var(--muted); }
-    .c3c691d a, a.c3c691d { color: var(--muted); text-decoration: none; }
-    .c3c691d a:hover, a.c3c691d:hover { color: var(--accent); text-decoration: underline; }
-    .c3c691d ol, .c3c691d ul { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: 0; margin: 0; list-style: none; }
-    .c76aefb { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); gap: clamp(2rem,5vw,4.5rem); align-items: start; padding-block: 1.5rem 3rem; }
-    .cb4d548 { display: inline-flex; align-items: center; gap: .55rem; margin-bottom: 1.3rem; color: var(--accent); font-size: .86rem; font-weight: 600; }
-    .cb4d548::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb,var(--accent) 9%,transparent); }
-    h1 { margin-bottom: 1.4rem; font-size: clamp(2.5rem,4.7vw,4.35rem); font-weight: 600; letter-spacing: -.055em; overflow-wrap: anywhere; }
-    h1 em { color: var(--accent); font-style: normal; }
-    .c1605b3 { max-width: 48ch; margin-bottom: 2rem; color: var(--muted); font-size: 1.08rem; line-height: 1.8; }
-    .c6d0f5f { position: relative; min-width: 0; padding: clamp(1.1rem,2.4vw,1.5rem); border: 1px solid color-mix(in srgb,var(--accent) 20%,var(--surface)); border-radius: calc(var(--radius) * 1.6); background: linear-gradient(155deg,color-mix(in srgb,var(--accent) 7%,var(--surface)),var(--surface) 40%); box-shadow: 0 24px 64px color-mix(in srgb,var(--text) 9%,transparent),0 4px 12px color-mix(in srgb,var(--accent) 6%,transparent); }
-    .cc9346e { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; margin-bottom: 1rem; }
-    .cc9346e h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.035em; }
-    .c937091 { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .65rem; border: 1px solid color-mix(in srgb,var(--accent) 16%,transparent); border-radius: 999px; background: color-mix(in srgb,var(--accent) 8%,var(--surface)); color: var(--accent); font-size: .72rem; font-weight: 600; }
-    .c937091::before { content: ""; width: .35rem; height: .35rem; border-radius: 50%; background: var(--accent); }
-    .c1dba9b { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: .8rem; padding: .8rem; margin-bottom: 1rem; border: 1px solid color-mix(in srgb,var(--text) 9%,transparent); border-radius: var(--radius); background: var(--surface); }
-    .c66c49d { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; }
-    .c66c49d:last-child { align-items: flex-end; }
-    .c636a9d, .cc41755 { color: var(--muted); font-size: .78rem; font-weight: 500; }
-    .c57e02c { display: flex; align-items: center; min-height: 36px; max-width: 100%; overflow-wrap: anywhere; font: 600 1rem/1.3 var(--display); }
-    .c57e02c img, .c57e02c svg { max-height: 36px; width: auto; max-width: 100%; object-fit: contain; }
-    .c3eeae2 { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: color-mix(in srgb,var(--accent) 9%,var(--surface)); }
-    .c3eeae2 .c1120ab { stroke: var(--accent); }
-    .cc41755 { display: block; margin-bottom: .5rem; color: var(--text); }
-    .cda90aa { display: flex; align-items: center; gap: .75rem; padding: .8rem 1rem; border: 1px solid color-mix(in srgb,var(--text) 18%,transparent); border-radius: var(--radius); background: var(--bg); transition: border-color .18s ease; }
-    .cda90aa:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent); }
-    .cda90aa input { width: 100%; min-width: 0; padding: .2rem 0; border: 0; background: var(--bg); color: var(--text); font: 550 1.6rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
-    .cda90aa input:focus { outline: 0; }
-    .ca4bd64 { color: var(--muted); font-size: .8rem; }
-    .c47d3d6 { margin: .45rem 0 .85rem; color: var(--muted); font-size: .74rem; }
-    .cc63905 { margin: .5rem 0; color: var(--text); font-size: .8rem; font-weight: 600; }
-    [hidden] { display: none !important; }
-    .c218534 { padding: 1rem; border-radius: var(--radius); background: linear-gradient(120deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),color-mix(in srgb,var(--accent) 4%,var(--surface))); }
-    .cfbf0b7 { margin-bottom: .25rem; color: var(--muted); font-size: .8rem; }
-    .c99311c { display: block; color: var(--text); font: 600 clamp(1.7rem,3vw,2.5rem)/1.3 var(--display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .c99311c small { color: var(--muted); font: 400 .8rem/1.4 var(--body); letter-spacing: 0; }
-    .c218534 dl { display: grid; gap: .5rem; margin: .8rem 0 0; padding-top: .8rem; border-top: 1px solid color-mix(in srgb,var(--accent) 15%,transparent); font-size: .8rem; }
-    .c218534 dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; }
-    .c218534 dt { color: var(--muted); }
-    .c218534 dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .cb06bf9 { margin-block: .7rem; color: var(--muted); font-size: .75rem; }
-    .cb06bf9 summary { width: fit-content; color: var(--text); cursor: pointer; }
-    .cb06bf9 p { margin: .65rem 0 0; }
-    .c6d0f5f > .c1b9aac { width: 100%; }
-    .ccf5ec6 { padding: 2rem; border: 1px solid color-mix(in srgb,var(--text) 10%,transparent); border-radius: calc(var(--radius) * 1.3); background: var(--surface); }
-    .c565c7d { margin-bottom: 1.3rem; font-size: 1.65rem; font-weight: 550; letter-spacing: -.035em; }
-    .c64ebe2 { max-width: 100%; overflow-x: auto; }
-    .ca0a15b { width: 100%; border-collapse: collapse; text-align: left; font-size: .92rem; }
-    .ca0a15b caption { padding-bottom: 1rem; text-align: left; color: var(--muted); }
-    .ca0a15b th, .ca0a15b td { padding: 1rem 1.1rem; border-bottom: 1px solid color-mix(in srgb,var(--text) 9%,transparent); vertical-align: top; overflow-wrap: anywhere; }
-    .ca0a15b th { color: var(--muted); font-weight: 500; }
-    .ca0a15b thead { background: color-mix(in srgb,var(--accent) 5%,var(--surface)); }
-    .ca0a15b tbody tr:last-child > * { border-bottom: 0; }
-    .c599c4c { max-width: 820px; padding-block: 4rem 2rem; }
-    .cef9499 { margin-bottom: 3.3rem; }
-    .cd38df9 { margin: 0 0 1.1rem; font: 550 clamp(1.6rem,3vw,2.2rem)/1.2 var(--display); letter-spacing: -.035em; }
-    .c623eb5 { color: var(--muted); line-height: 1.85; overflow-wrap: anywhere; }
-    .c623eb5 p { margin-bottom: 1.2rem; }
-    .c623eb5 strong, .c623eb5 h3, .c623eb5 h4 { color: var(--text); }
-    .c623eb5 ul, .c623eb5 ol { padding-left: 1.3rem; }
-    .c623eb5 li { padding-left: .3rem; margin-block: .55rem; }
-    .c623eb5 li::marker { color: var(--accent); }
-    .c623eb5 blockquote { margin: 1.5rem 0; padding: 1rem 1.4rem; border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--surface); color: var(--text); }
-    .c623eb5 img { height: auto; border-radius: var(--radius); }
-    .c623eb5 pre { overflow-x: auto; padding: 1rem; border-radius: var(--radius); background: var(--surface); }
-    .c623eb5 code, .c623eb5 pre { font-family: var(--body); }
-    .cd95d9a { margin-block: .8rem; border: 1px solid color-mix(in srgb,var(--text) 11%,transparent); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
-    .c156d04 { position: relative; padding: 1.3rem 3.5rem 1.3rem 1.4rem; list-style: none; cursor: pointer; color: var(--text); font: 550 1.04rem/1.5 var(--display); }
-    .c156d04::-webkit-details-marker { display: none; }
-    .c156d04::after { content: "+"; position: absolute; right: 1.4rem; top: 1.2rem; color: var(--accent); font-size: 1.3rem; }
-    details[open] > .c156d04::after { content: "−"; }
-    .cd95d9a[open] { border-color: color-mix(in srgb,var(--accent) 35%,var(--surface)); }
-    .c156d04:focus-visible { outline-offset: -5px; }
-    .cab812b { padding: 0 1.4rem 1.4rem; color: var(--muted); overflow-wrap: anywhere; }
-    .cab812b > :last-child { margin-bottom: 0; }
-    .cf7b0a7 { max-width: 820px; padding-block: 1.5rem 3.5rem; border-top: 1px solid color-mix(in srgb,var(--text) 12%,transparent); }
-    .cf7b0a7 .c565c7d { font-size: 1.25rem; }
-    .c204382 { margin: 0; padding-left: 1.25rem; color: var(--muted); font-size: .88rem; }
-    .c88dcaf { padding-block: .4rem; padding-left: .25rem; overflow-wrap: anywhere; }
-    .c88dcaf a, a.c88dcaf { color: var(--text); text-decoration-color: color-mix(in srgb,var(--accent) 45%,transparent); }
-    .c88dcaf a:hover, a.c88dcaf:hover { color: var(--accent); }
-    .cfa010d { border-top: 1px solid color-mix(in srgb,var(--text) 10%,transparent); }
-    .cdd0289 { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; min-height: 96px; padding-block: 1.5rem; color: var(--muted); font-size: .8rem; }
-    .cdd0289 p { margin: 0; }
-    .cdd0289 a { color: var(--muted); }
-    @media (max-width: 850px) { .c76aefb { grid-template-columns: minmax(0,1fr); gap: 2.5rem; padding-block: 2.5rem 3.5rem; } .ceb6164 { max-width: 650px; } .c6d0f5f { width: 100%; max-width: 600px; justify-self: center; } h1 { font-size: clamp(2.5rem,7vw,4rem); } .c1605b3 { max-width: 60ch; } }
-    @media (max-width: 540px) { .cd0e83f { width: calc(100% - 2rem); } .c4275b1 { min-height: 76px; gap: .7rem; } .c5e9465 { font-size: .95rem; gap: .45rem; } .ca8a797 { width: 2rem; height: 2rem; } .ca9c09e { gap: .6rem; } .ca9c09e > a:not(.c1b9aac) { display: none; } .c4275b1 .c1b9aac { padding-inline: .85rem; font-size: .8rem; } .ccf5ec6 { padding: 1.25rem; } .ca0a15b th, .ca0a15b td { padding: .8rem .55rem; } .ceb6164 > .c1b9aac { width: 100%; } .c599c4c { padding-top: 2.8rem; } .cdd0289 { align-items: flex-start; flex-direction: column; } }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .c1b9aac, .cda90aa { transition: none; } .c1b9aac:hover { transform: none; } }
-  </style>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polygon Bridge — Move tokens between Ethereum and Polygon</title>
+<meta name="description" content="Polygon Bridge: a non-custodial interface to bridge ETH, USDC, USDT and POL between Ethereum and Polygon PoS. Connect your wallet and sign each step yourself.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#f6f5f9">
+<link rel="canonical" href="https://polygon-bridge-app.github.io/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Polygon Bridge"><meta property="og:title" content="Polygon Bridge — Move tokens between Ethereum and Polygon"><meta property="og:description" content="Polygon Bridge: a non-custodial interface to bridge ETH, USDC, USDT and POL between Ethereum and Polygon PoS. Connect your wallet and sign each step yourself."><meta property="og:url" content="https://polygon-bridge-app.github.io/"><meta property="og:image" content="https://polygon-bridge-app.github.io/og-image.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Polygon Bridge — Move tokens between Ethereum and Polygon"><meta name="twitter:description" content="Polygon Bridge: a non-custodial interface to bridge ETH, USDC, USDT and POL between Ethereum and Polygon PoS. Connect your wallet and sign each step yourself."><meta name="twitter:image" content="https://polygon-bridge-app.github.io/og-image.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://polygon-bridge-app.github.io/#organization","name":"Polygon Bridge","url":"https://polygon-bridge-app.github.io/","description":"Polygon Bridge: a non-custodial interface to bridge ETH, USDC, USDT and POL between Ethereum and Polygon PoS. Connect your wallet and sign each step yourself.","logo":{"@type":"ImageObject","@id":"https://polygon-bridge-app.github.io/#logo","url":"https://polygon-bridge-app.github.io/icon.svg","caption":"Polygon Bridge"}},{"@type":"WebSite","@id":"https://polygon-bridge-app.github.io/#website","url":"https://polygon-bridge-app.github.io/","publisher":{"@id":"https://polygon-bridge-app.github.io/#organization"},"name":"Polygon Bridge"},{"@type":"WebPage","@id":"https://polygon-bridge-app.github.io/#webpage","url":"https://polygon-bridge-app.github.io/","publisher":{"@id":"https://polygon-bridge-app.github.io/#organization"},"name":"Polygon Bridge — Move tokens between Ethereum and Polygon","isPartOf":{"@id":"https://polygon-bridge-app.github.io/#website"},"mainEntity":{"@id":"https://polygon-bridge-app.github.io/#app"},"breadcrumb":{"@id":"https://polygon-bridge-app.github.io/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://polygon-bridge-app.github.io/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://polygon-bridge-app.github.io/"},{"@type":"ListItem","position":2,"name":"Polygon Bridge","item":"https://polygon-bridge-app.github.io/"}]},{"@type":"WebApplication","@id":"https://polygon-bridge-app.github.io/#app","url":"https://polygon-bridge-app.github.io/","publisher":{"@id":"https://polygon-bridge-app.github.io/#organization"},"name":"Polygon Bridge","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Polygon Bridge: a non-custodial interface to bridge ETH, USDC, USDT and POL between Ethereum and Polygon PoS. Connect your wallet and sign each step yourself.","isPartOf":{"@id":"https://polygon-bridge-app.github.io/#website"}},{"@type":"FAQPage","@id":"https://polygon-bridge-app.github.io/#faq","isPartOf":{"@id":"https://polygon-bridge-app.github.io/#webpage"},"about":{"@id":"https://polygon-bridge-app.github.io/#app"},"name":"Polygon Bridge FAQ","mainEntity":[{"@type":"Question","name":"What is the Polygon bridge?","acceptedAnswer":{"@type":"Answer","text":"The Polygon bridge moves tokens between Ethereum and Polygon PoS. You lock or burn a token on one chain and receive the matching token on the other. This page is a non-custodial interface for that: you sign every transaction from your own wallet."}},{"@type":"Question","name":"Which token pays gas on Polygon PoS?","acceptedAnswer":{"@type":"Answer","text":"Gas on Polygon PoS is paid in POL, which was previously called MATIC. You need a small POL balance to sign transactions on Polygon, and ETH on Ethereum for the Ethereum side."}},{"@type":"Question","name":"Why does withdrawing from Polygon to Ethereum take longer?","acceptedAnswer":{"@type":"Answer","text":"A native withdrawal must wait for a checkpoint that records the Polygon burn on Ethereum. After that you send an exit (claim) transaction on Ethereum. The wait varies and is usually in the range of hours, so do not rely on an exact time."}},{"@type":"Question","name":"Do I have to claim my tokens on Ethereum?","acceptedAnswer":{"@type":"Answer","text":"On the native PoS bridge, yes. Once the checkpoint has landed, a second transaction on Ethereum releases your tokens and costs ETH gas. Some fast bridges deliver funds without a separate claim step, at the price of a bridge fee."}},{"@type":"Question","name":"Is the native bridge or a fast bridge better for me?","acceptedAnswer":{"@type":"Answer","text":"It depends on what you value. The native bridge has no extra bridge margin but withdrawals take longer, while fast bridges can be quicker but add a fee and another set of contracts to trust. Compare the received amount in the quote before choosing."}},{"@type":"Question","name":"Can I bridge USDC and USDT, not only ETH and POL?","acceptedAnswer":{"@type":"Answer","text":"Yes, ERC-20 tokens such as USDC and USDT are supported on listed routes, along with ETH and POL. The first transfer of an ERC-20 from a wallet usually needs a one-time approval transaction. Check that the token address matches the one you expect."}}]}]}
+</script>
+<style>
+@font-face{font-family:'Inter';src:url('assets/inter.woff2') format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url('assets/space-grotesk.woff2') format('woff2');font-weight:500 700;font-display:swap}
+:root{
+ --bg:#f6f5f9;--card:#fff;--ink:#16112a;--muted:#737b88;--faint:#aeb4bf;
+ --line:#ece9f2;--line-2:#e2deeb;--panel:#f7f6fa;--panel-2:#eeebf4;
+ --accent:#6a2fd4;--accent-hover:#5a26b8;--accent-ink:#5d29bd;--accent-soft:#efe8fc;--accent-on:#ffffff;--promo:#f2edfc;--text-2:#4b5563;
+ --shadow:0 1px 2px rgba(13,17,28,.04),0 24px 56px -40px rgba(13,17,28,.24);--pico-bg:#fff;--pico-ring:rgba(13,17,28,.06);
+ --ease:cubic-bezier(.2,.7,.2,1);
+ --head:"Space Grotesk","Arial",sans-serif;--body:"Inter","Arial",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;color:var(--ink);font:15px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:none;-webkit-mask-image:linear-gradient(#000 0,rgba(0,0,0,.35) 60%,transparent 100%);mask-image:linear-gradient(#000 0,rgba(0,0,0,.35) 60%,transparent 100%)}
+a{color:inherit;text-decoration:none}button{font-family:inherit;cursor:pointer;background:none;border:0;color:inherit}
+img{display:block;max-width:100%}
+h1,h2,h3{margin:0;font-family:var(--head);font-weight:500;letter-spacing:-.01em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+
+.nav{display:flex;align-items:center;gap:24px;padding:16px 24px;max-width:1280px;margin:0 auto;width:100%}
+.brand{display:inline-flex;align-items:center;gap:8px;font-family:var(--head);font-weight:500;font-size:20px;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;flex:0 0 auto}
+.brand img{width:28px;height:28px}
+.nlinks{display:flex;align-items:center;gap:20px}
+.nlinks a{font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;transition:color .16s var(--ease)}
+.nlinks a:hover{color:var(--ink)}
+.spacer{flex:1}
+main{flex:1}
+.chain{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;background:var(--panel-2);font-weight:500;font-size:14px;color:var(--ink);transition:background-color .16s var(--ease);flex:0 0 auto;white-space:nowrap}
+.chain img{width:20px;height:20px;border-radius:50%}
+.chain:hover{background:var(--line-2)}
+.chain .cv{width:12px;height:12px;color:var(--muted)}
+.connect{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:10px;background:var(--card);border:1px solid var(--line-2);color:var(--ink);font-weight:500;font-size:14px;transition:background-color .16s var(--ease),border-color .16s var(--ease);flex:0 0 auto;white-space:nowrap}
+.connect:hover{border-color:var(--faint);background:var(--panel)}
+
+.hero{display:flex;flex-direction:column;align-items:center;padding:32px 20px 48px}
+h1{font-size:clamp(36px,4.6vw,48px);line-height:1.08;letter-spacing:-.025em;text-align:center;color:var(--ink);margin:0 0 32px}
+
+.card{width:min(600px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+.tabs{display:flex;align-items:center;gap:4px;padding:20px 20px 16px}
+.tab{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:10px;font-weight:500;font-size:14px;color:var(--muted);transition:background-color .16s var(--ease),color .16s var(--ease)}
+.tab:hover{background:var(--panel-2);color:var(--ink)}
+.tab.on{background:var(--accent-soft);color:var(--accent-ink)}
+.tabs .sp{flex:1}
+.tabs .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);transition:background-color .16s var(--ease),color .16s var(--ease)}
+.tabs .ic:hover{background:var(--panel-2);color:var(--ink)}
+.tabs .ic svg{width:18px;height:18px}
+
+.promo{margin:0 20px;padding:32px;border-radius:12px;background:var(--promo);display:flex;align-items:center;gap:20px}
+.promo-txt{flex:1;min-width:0}
+.promo-h{font-family:var(--head);font-weight:500;font-size:clamp(22px,3.4vw,28px);line-height:1.2;letter-spacing:-.015em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promo-sub{font-size:15px;line-height:1.6;color:var(--text-2);margin:0;max-width:34ch}
+.promo-grid{flex:0 0 auto;display:grid;grid-template-columns:repeat(2,auto);gap:16px}
+.pico{width:52px;height:52px;border-radius:50%;background:var(--pico-bg);box-shadow:0 0 0 1px var(--pico-ring);display:grid;place-items:center;overflow:hidden}
+.pico img{width:100%;height:100%;object-fit:contain;display:block}
+.promo-flow{flex-direction:column;align-items:stretch;gap:24px}
+.promo-flow .promo-sub{max-width:44ch}
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.flow li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.flow li+li::before{content:"";position:absolute;top:22px;right:calc(50% + 30px);width:calc(100% - 52px);height:1px;background:var(--line-2)}
+.fi{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--pico-bg);box-shadow:0 0 0 1px var(--pico-ring);color:var(--accent-ink)}
+.fi img{width:100%;height:100%;display:block}
+.fi svg{width:20px;height:20px}
+.fi.on{background:var(--accent);color:var(--accent-on);box-shadow:none}
+.flow b{margin-top:4px;font-weight:500;font-size:14px;color:var(--ink)}
+.flow small{font-size:13px;line-height:1.4;color:var(--muted)}
+.cta-wrap{padding:20px}
+.cta{width:100%;height:60px;border-radius:12px;background:var(--accent);color:var(--accent-on);font-weight:500;font-size:16px;transition:background-color .16s var(--ease),transform .12s var(--ease)}
+.cta:hover{background:var(--accent-hover)}
+.cta:active{transform:scale(.99)}
+@media(max-width:470px){.promo{flex-direction:column;align-items:flex-start}.promo-grid{grid-template-columns:repeat(4,auto)}.promo-sub{max-width:none}}
+
+.learn{max-width:720px;margin:48px auto 0;width:100%;padding:0 24px 72px}
+.learn-h{font-size:14px;font-weight:500;color:var(--muted);text-align:center;margin:0 0 12px}
+.lrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:flex-start}
+.lcard{flex:0 0 auto;background:transparent;border:1px solid var(--line-2);border-radius:10px;transition:background-color .16s var(--ease),border-color .16s var(--ease)}
+.lcard>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;font-weight:500;font-size:14px;color:var(--text-2)}
+.lcard>summary::-webkit-details-marker{display:none}
+.lcard:hover{border-color:var(--faint);background:var(--card)}.lcard:hover>summary{color:var(--ink)}
+.lcard .chev{width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin-top:-4px;flex-shrink:0;transition:transform .16s var(--ease)}
+.lcard[open]{order:9;flex:0 0 100%;min-width:0;background:var(--card);border-color:var(--line-2);border-radius:16px;margin-top:8px}
+.lcard[open]>summary{height:auto;padding:20px 24px 0;color:var(--muted);font-size:13px}
+.lcard[open] .chev{transform:rotate(225deg);margin-top:4px}
+.lbody{padding:4px 24px 24px;max-width:660px}
+.lbody h2{font-size:22px;line-height:1.3;color:var(--ink);margin:8px 0 4px}
+.lbody h3{font-size:15px;line-height:1.4;color:var(--ink);margin:20px 0 4px}
+.lbody p{margin:0;font-size:15px;line-height:1.7;color:var(--text-2)}
+.lbody p+p{margin-top:8px}
+.lbody ul,.lbody ol{margin:8px 0 0;padding-left:20px}
+.lbody li{font-size:15px;line-height:1.7;color:var(--text-2);margin-bottom:4px}
+.lbody a{color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
+.lbody strong,.lbody b{color:var(--ink);font-weight:500}
+.lbody .tbl{overflow-x:auto;margin:16px 0 4px}
+.lbody table{width:100%;min-width:420px;border-collapse:collapse;font-size:14px}
+.lbody caption{text-align:left;color:var(--muted);font-size:13px;margin-bottom:8px}
+.lbody th,.lbody td{text-align:left;padding:8px 12px;border:1px solid var(--line-2);vertical-align:top;line-height:1.45}
+.lbody thead th{background:var(--panel);color:var(--ink);font-weight:500}
+.lbody tbody th{background:var(--panel);color:var(--muted);white-space:nowrap;font-weight:500}
+.lbody td{color:var(--text-2)}
+.lfaq h3{margin-top:16px;font-size:16px}
+
+footer{border-top:1px solid var(--line-2);background:var(--card)}
+.foot{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:20px 24px 24px;color:var(--muted);font-size:13px}
+.foot a{color:var(--muted);transition:color .16s var(--ease)}.foot a:hover{color:var(--ink)}.foot .sep{color:var(--faint)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:13px;box-shadow:0 16px 40px -16px rgba(13,17,28,.5);z-index:60;opacity:0;visibility:hidden;transition:opacity .2s var(--ease),transform .2s var(--ease),visibility .2s;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+@media(max-width:1120px){.nlinks{display:none}}
+@media(max-width:720px){.chain span{display:none}.chain{padding:0 8px;gap:4px}}
+@media(max-width:560px){
+  .nav{padding:12px 16px;gap:8px}
+  .brand{font-size:16px}
+  .brand img{width:24px;height:24px}
+  .chain{height:36px;padding:0 8px;gap:4px}
+  .chain span{display:none}
+  .connect{height:36px;padding:0 12px;font-size:13px}
+  .hero{padding:24px 16px 40px}
+  .tabs{padding:16px 16px 12px}.promo{margin:0 16px;padding:24px}.cta-wrap{padding:16px}.cta{height:56px}
+  .learn{margin-top:40px;padding:0 16px 56px}
+}
+</style>
+<link rel="prerender" href="/dashboard/">
+<link rel="prefetch" href="/dashboard/" as="document">
+<link rel="preload" href="/dashboard/" as="document">
 </head>
 <body>
-  <a class="ca0cefb" href="#content">Skip to content</a>
-  <header class="cffc848">
-    <nav class="c4275b1 cd0e83f" aria-label="Primary navigation">
-      <a class="c5e9465" href="#top" aria-label="Transfer guide, top of page">
-        <span class="ca8a797" aria-hidden="true"><svg class="c1120ab" viewBox="0 0 24 24"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg></span>
-        Transfer guide
-      </a>
-      <div class="ca9c09e">
-        <a href="#facts">Key facts</a>
-        <a href="#sources">Sources</a>
-        <a class="c1b9aac" href="dashboard/">Bridge</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-cv" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 5 5 5-5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.4 7 10 4-1.6 7-5.6 7-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-coins" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="7" rx="5" ry="2.5"/><path d="M4 7v4c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V7"/><path d="M10 15.5c.6 1.2 2.6 2 5 2 2.8 0 5-1.1 5-2.5v-4c0-1.4-2.2-2.5-5-2.5"/><path d="M20 15v4c0 1.4-2.2 2.5-5 2.5s-5-1.1-5-2.5v-2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><path d="M12 14.5v2"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5s-6 6.4-6 10.5a6 6 0 0 0 12 0c0-4.1-6-10.5-6-10.5z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.5-2-3.4-2.3 1a7.6 7.6 0 0 0-1.7-1L15 2.5h-4l-.4 2.6c-.6.3-1.2.6-1.7 1l-2.3-1-2 3.4L4.6 11a7.8 7.8 0 0 0 0 2l-2 1.5 2 3.4 2.3-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.3 1 2-3.4z"/></symbol>
+</defs></svg>
+
+<header class="nav">
+  <a class="brand" href="index.html" aria-label="Polygon Bridge home"><img src="icon.svg" alt=""><span>Polygon Bridge</span></a>
+  <nav class="nlinks" aria-label="Primary">
+    <a href="#overview">What is it</a>
+    <a href="#compare">Native vs fast</a>
+    <a href="#how">How to bridge</a>
+    <a href="#fees">Fees &amp; gas</a>
+    <a href="#security">Security</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <span class="spacer"></span>
+  <a class="chain" href="/dashboard/" style="text-decoration:none"><img src="assets/net-polygon.svg" alt=""><span>Polygon PoS</span><svg class="cv" aria-hidden="true"><use href="#i-cv"/></svg></a>
+  <a class="connect" href="/dashboard/" style="text-decoration:none">Connect wallet</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Polygon Bridge</h1>
+
+    <section class="card" aria-label="Polygon Bridge">
+      <div class="tabs">
+        <button class="tab on" type="button">Deposit</button>
+        <button class="tab" type="button">Withdraw</button>
+        <span class="sp"></span>
+        <button class="ic gear" type="button" aria-label="Settings" data-toast="Bridge settings are disabled in this demo."><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
       </div>
-    </nav>
-  </header>
-  <div class="cd0e83f" id="top">
-    <div class="c1ed714"><nav class="c3c691d" aria-label="Breadcrumb"><a href="dashboard/">Home</a> <span>/</span> <span>Bridges</span> <span>/</span> <span>Polygon Bridge</span></nav></div>
-    <section class="c76aefb" aria-labelledby="hero-title">
-      <div class="ceb6164">
-        <p class="cb4d548">Plan your transfer</p>
-        <h1 id="hero-title">Polygon <em>Bridge</em>.</h1>
-        <p class="c1605b3"><strong>The Polygon Bridge is the set of smart contracts that lets you deposit an asset on Ethereum and receive its equivalent on Polygon</strong>, and withdraw it back again later. A deposit calls the bridge's lock contract on Ethereum and is reflected on Polygon within minutes; a withdrawal starts on Polygon but only settles on Ethereum once that transaction is included in a periodic checkpoint. Everything moves through contracts you can read before you sign, and your asset sits in your own wallet on both ends.</p>
-        <a class="c1b9aac" href="dashboard/">Bridge <svg class="c1120ab" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+
+      <div class="promo">
+        <div class="promo-txt">
+          <h2 class="promo-h">Bridge tokens to and from Polygon PoS</h2>
+          <p class="promo-sub">Bridge ETH, USDC, USDT and POL between Ethereum and Polygon PoS. You sign from your own wallet.</p>
+        </div>
+        <div class="promo-grid" aria-hidden="true">
+          <span class="pico"><img src="assets/ethereum-eth.svg" alt=""></span>
+          <span class="pico"><img src="assets/net-polygon.svg" alt=""></span>
+          <span class="pico"><img src="assets/usd-coin-usdc.svg" alt=""></span>
+          <span class="pico"><img src="assets/tether-usdt.svg" alt=""></span>
+        </div>
       </div>
-      <aside class="c6d0f5f" aria-labelledby="widget-title">
-        <div class="cc9346e">
-          <h2 id="widget-title">Transfer estimator</h2>
-          <span class="c937091">Amount-based estimate</span>
-        </div>
-        <div class="c1dba9b" aria-label="Transfer route">
-          <div class="c66c49d"><span class="c636a9d">From</span><div class="c57e02c"><img src="assets/tokens/eth.svg" alt="Ethereum" width="28" height="28"></div></div>
-          <span class="c3eeae2" aria-hidden="true"><svg class="c1120ab" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
-          <div class="c66c49d"><span class="c636a9d">To</span><div class="c57e02c"><img src="assets/tokens/polygon.svg" alt="Polygon" width="28" height="28"></div></div>
-        </div>
-        <label class="cc41755" for="amount">Amount to send</label>
-        <div class="cda90aa">
-          <input id="amount" type="number" inputmode="decimal" min="0.01" max="1000000000000" step="0.01" value="1000" required aria-describedby="amount-help amount-error">
-          <span class="ca4bd64">units</span>
-        </div>
-        <p class="c47d3d6" id="amount-help">Enter an amount to calculate fees and transfer time.</p>
-        <p class="cc63905" id="amount-error" hidden></p>
-        <div class="c218534" role="status" aria-live="polite" aria-atomic="true">
-          <div class="cfbf0b7">Estimated amount after fees</div>
-          <output class="c99311c" id="result" for="amount">—</output>
-          <dl>
-            <div><dt>Estimated fee</dt><dd id="fee">—</dd></div>
-            <div><dt>Estimated time</dt><dd id="duration">—</dd></div>
-          </dl>
-        </div>
-        <details class="cb06bf9">
-          <summary>How the estimate is calculated</summary>
-          <p>Fee = 0.25 units + 0.3% of the amount, rounded to two decimal places and capped at the amount sent. The remaining amount uses the same units, at a 1:1 conversion. Time starts at 2 minutes, adds 1 minute per 2,500 units or part thereof, and is capped at 12 minutes. The displayed range adds 2 minutes to that estimate.</p>
-        </details>
-        <noscript><p class="c47d3d6">Enable JavaScript to calculate the estimate.</p></noscript>
-        <a class="c1b9aac" href="dashboard/">Bridge <svg class="c1120ab" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
-      </aside>
+
+      <div class="cta-wrap"><a class="cta" href="/dashboard/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Bridge</a></div>
     </section>
-    <section class="ccf5ec6" id="facts" aria-labelledby="facts-title">
-      <h2 class="c565c7d" id="facts-title">Key facts</h2>
-      <div class="c64ebe2"><table class="ca0a15b"><tbody><tr><th scope="row">Network</th><td>Polygon PoS — Ethereum-secured commit chain</td></tr>
-<tr><th scope="row">Bridge contract</th><td>PoS bridge deposit manager on Ethereum</td></tr>
-<tr><th scope="row">Gas token on Polygon</th><td>POL (the renamed MATIC)</td></tr>
-<tr><th scope="row">Deposit time</th><td>Roughly 20–30 minutes after Ethereum confirmation</td></tr>
-<tr><th scope="row">Withdrawal time</th><td>Several hours, tied to the next checkpoint</td></tr>
-<tr><th scope="row">Custody</th><td>Self-custody throughout; no account or sign-up</td></tr></tbody></table></div>
-    </section>
-  </div>
-  <main class="c599c4c cd0e83f" id="content">
-    <section class="cef9499"><h2 class="cd38df9">What the Polygon Bridge does</h2><div class="c623eb5">A transfer through the Polygon Bridge is a lock-and-mint operation rather than a swap. On the way in, the deposit contract on Ethereum takes custody of the asset you send and a matching representation appears in your Polygon wallet once the network has registered the deposit. On the way out, the asset is burned on Polygon and the original is released from the Ethereum contract. Nothing changes hands outside those two contracts, which is why the mechanism is described in detail in <a href=\"https://docs.polygon.technology/\">Polygon's own documentation</a> rather than left to a third party to explain.<h3>How the PoS bridge contract works</h3>The Polygon Bridge for the PoS chain runs two one-way paths. A state sync mechanism carries deposit messages from Ethereum to Polygon quickly, so funds usually show up in well under an hour. The return path is different: Polygon's block producers periodically submit a checkpoint, a compressed proof of recent Polygon blocks, to a contract on Ethereum, and only after that checkpoint lands can a withdrawal be finalized and claimed.<h3>What assets you can move across</h3>ETH, major stablecoins, and most ERC-20 tokens Polygon lists can move through the standard PoS bridge, and the asset keeps the same symbol and decimals on the other side. Some NFT collections use a parallel Plasma bridge path with its own withdrawal rules, so check which contract a given asset uses before assuming the timing described here applies unchanged.</div></section>
-<section class="cef9499"><h2 class="cd38df9">POL gas after using the Polygon Bridge</h2><div class="c623eb5">Polygon's native gas token is now called <strong>POL</strong>, the successor to MATIC under the same supply and the token every transaction on the network still pays fees in. If you bridge a stablecoin or ETH without also bringing a little POL, your new balance is visible but unusable until you acquire gas — either by bridging a small amount of POL alongside your main transfer or by swapping for it on a Polygon decentralized exchange right after you arrive. Fees on Polygon itself are small next to Ethereum, but a transaction with zero POL in the wallet still cannot be sent at all.</div></section>
-<section class="cef9499"><h2 class="cd38df9">Polygon Bridge fees and timing</h2><div class="c623eb5">A deposit through the Polygon Bridge costs Ethereum gas for the lock transaction and nothing extra once it lands, since minting on Polygon is handled by the network's own validators. A withdrawal costs Polygon gas to burn the asset and then Ethereum gas again to claim it once the checkpoint containing that burn has been submitted. The table below lines up what each direction costs and roughly how long it takes.<table><thead><tr><th>Direction</th><th>What you pay</th><th>Typical time</th></tr></thead><tbody><tr><td>Deposit to Polygon</td><td>Ethereum gas for the lock transaction</td><td>About 20–30 minutes</td></tr><tr><td>Activity on Polygon</td><td>POL gas, low cost</td><td>Seconds</td></tr><tr><td>Withdrawal to Ethereum</td><td>Polygon gas, then Ethereum gas to claim</td><td>Hours, until the next checkpoint</td></tr></tbody></table><h3>Checkpoints and the withdrawal delay</h3>Checkpoints are submitted on a fixed interval rather than continuously, so a withdrawal you start a minute before one is submitted can finish far sooner than one started a minute after. There is no way to speed this up from your side; the practical move is to plan withdrawals for when you don't need the funds within the hour and to check <a href=\"https://polygonscan.com/\">PolygonScan</a> for the current checkpoint status if the wait feels unusually long.</div></section>
-<section class="cef9499"><h2 class="cd38df9">Deposit and withdrawal through the Polygon Bridge, step by step</h2><div class="c623eb5">The sequence below is the same whether you're moving ETH, a stablecoin, or any other supported ERC-20 across the Polygon Bridge.<ul><li>Open the bridge interface and set Ethereum as the source network and Polygon as the destination.</li><li>Pick the asset and amount; an ERC-20 usually needs a one-time approval before the deposit transaction.</li><li>Sign the deposit transaction and pay Ethereum gas, then wait for the state sync to credit your Polygon address.</li><li>Use the asset on Polygon — swap, lend, or hold it — paying transaction fees in POL.</li><li>To bring it back, start a withdrawal on Polygon, wait for the checkpoint, then submit the claim transaction on Ethereum.</li></ul><h3>Why withdrawals need checkpoint confirmation</h3>A withdrawal can't be claimed on Ethereum until the Polygon block that burned your asset is provably part of the chain Ethereum has accepted, and a checkpoint is exactly that proof. Skipping or shortening this wait would mean trusting an unconfirmed Polygon state, which defeats the point of anchoring the chain to Ethereum in the first place.</div></section>
-<section class="cef9499"><h2 class="cd38df9">Is the Polygon Bridge safe to use?</h2><div class="c623eb5">The canonical Polygon Bridge contracts are open, audited, and widely used, so the remaining risk sits mostly with the choices you make at the interface and at the signing prompt rather than with the bridge code itself.<h3>Review contract addresses and approvals</h3>Before approving an ERC-20 for the bridge, confirm the spender address matches the official deposit contract listed in <a href=\"https://docs.polygon.technology/\">Polygon's documentation</a>, and check any past approvals you no longer need on <a href=\"https://polygonscan.com/\">PolygonScan</a>'s token approval checker. A mismatched address is the most common way users send funds to the wrong place.<h3>What you control at the moment of signing</h3>Every deposit and withdrawal is a transaction your wallet displays before you approve it, naming the contract, the asset, and the amount. Reading that screen rather than clicking through it is the actual safeguard a bridge offers; the Polygon Bridge cannot protect you from a transaction you approved without checking what it said.</div></section>
-<section class="cef9499"><h2 class="cd38df9">Polygon zkEVM and AggLayer: alternatives to the Polygon Bridge</h2><div class="c623eb5">The PoS chain isn't the only Polygon network reachable from Ethereum. <strong>Polygon zkEVM</strong> uses validity proofs instead of a checkpoint-and-challenge model, and its bridge contract verifies a cryptographic proof rather than waiting on a fixed submission schedule, a design <a href=\"https://l2beat.com/scaling/projects/polygonzkevm\">tracked independently on L2BEAT</a> alongside other proof-based rollups. Newer Polygon chains connect through <strong>AggLayer</strong>, a shared settlement layer designed to let assets move between Polygon chains without routing every hop back through Ethereum.<h3>What AggLayer connects</h3>AggLayer aggregates proofs from multiple Polygon chains so that a transfer between two of them can settle without a full Ethereum round trip on each side, aiming for the kind of unified liquidity described on <a href=\"https://ethereum.org/en/developers/docs/scaling/\">ethereum.org's scaling overview</a> for the layer-2 ecosystem generally. It's a newer piece of the stack than the PoS bridge, so check which chains a given AggLayer route actually supports before relying on it.</div></section>
-<section class="cef9499"><h2 class="cd38df9">Polygon Bridge vs third-party bridges</h2><div class="c623eb5">The canonical Polygon Bridge mints the official wrapped representation of your asset and is the reference path documented by the project itself, which the network's history on <a href=\"https://en.wikipedia.org/wiki/Polygon_(blockchain)\">Wikipedia</a> covers alongside Polygon's broader design. Third-party liquidity bridges can complete a withdrawal in minutes instead of hours because they front funds from their own pool rather than waiting on a checkpoint, but that speed comes with an extra fee and an extra party to trust. For a first transfer, or for any amount you'd rather not second-guess, the canonical route is the simpler choice; a faster third-party route is worth considering only once you've checked its reputation and the amount it actually quotes after fees.</div></section><section class="cef9499 c800b2a" id="related"><h2 class="cd38df9">Related tools</h2><div class="c623eb5"><ul><li><a href="https://fantom-bridge.github.io/">Fantom Bridge guide</a></li><li><a href="https://sui-bridge.github.io/">Sui Bridge guide</a></li><li><a href="https://bridge-zksync.github.io/">zkSync Bridge guide</a></li><li><a href="https://ren-bridge.github.io/">Ren Bridge</a></li><li><a href="https://optimism-cross-chain-bridge.github.io/">Optimism Cross-Chain Bridge</a></li></ul></div></section>
-    <details class="cd95d9a"><summary class="c156d04">What is the Polygon Bridge?</summary><div class="cab812b">It's the contract system that locks an asset on Ethereum and mints or releases its equivalent on Polygon. A deposit credits your Polygon wallet within minutes; a withdrawal settles on Ethereum only after the relevant Polygon block is included in a checkpoint.</div></details>
-<details class="cd95d9a"><summary class="c156d04">How long does a Polygon Bridge deposit take?</summary><div class="cab812b">Typically around 20 to 30 minutes after your Ethereum transaction confirms, since the deposit needs to be picked up by the state sync process before it appears on Polygon.</div></details>
-<details class="cd95d9a"><summary class="c156d04">Why does a Polygon Bridge withdrawal take longer than a deposit?</summary><div class="cab812b">Withdrawals can only be claimed on Ethereum once the Polygon block that burned the asset is covered by a checkpoint, and checkpoints are submitted on a fixed interval rather than continuously, which stretches the wait to hours.</div></details>
-<details class="cd95d9a"><summary class="c156d04">Do I need POL to use Polygon after bridging?</summary><div class="cab812b">Yes. Transactions on Polygon pay gas in POL, the renamed MATIC. Bridge a small amount of POL with your main asset, or swap for it on a Polygon exchange right after your deposit lands, or your new balance will sit unusable.</div></details>
-<details class="cd95d9a"><summary class="c156d04">Is the Polygon Bridge different from Polygon zkEVM's bridge?</summary><div class="cab812b">Yes. The PoS bridge relies on periodic checkpoints for withdrawals, while the Polygon zkEVM bridge verifies a validity proof instead. They are separate contracts connecting separate networks, both reachable from Ethereum.</div></details>
-<details class="cd95d9a"><summary class="c156d04">What does AggLayer add to the Polygon Bridge?</summary><div class="cab812b">AggLayer lets assets move between different Polygon chains by aggregating their proofs at a shared settlement layer, aiming to avoid a full Ethereum round trip on every hop between those chains.</div></details>
-<details class="cd95d9a"><summary class="c156d04">Can I use a third-party bridge instead of the canonical Polygon Bridge?</summary><div class="cab812b">Yes, and it can finish a withdrawal faster because it fronts liquidity rather than waiting on a checkpoint. That speed comes with an added fee and an added party to trust, so check its reputation and quoted amount before choosing it over the canonical route.</div></details>
-  </main>
-  <section class="cf7b0a7 cd0e83f" id="sources" aria-labelledby="sources-title">
-    <h2 class="c565c7d" id="sources-title">Sources</h2>
-    <ul class="c204382"><li><a class="c88dcaf" href="https://docs.polygon.technology/" rel="nofollow noopener" target="_blank">Polygon documentation</a></li>
-<li><a class="c88dcaf" href="https://polygonscan.com/" rel="nofollow noopener" target="_blank">PolygonScan</a></li>
-<li><a class="c88dcaf" href="https://l2beat.com/scaling/projects/polygonzkevm" rel="nofollow noopener" target="_blank">Polygon zkEVM on L2BEAT</a></li>
-<li><a class="c88dcaf" href="https://en.wikipedia.org/wiki/Polygon_(blockchain)" rel="nofollow noopener" target="_blank">Polygon (blockchain) — Wikipedia</a></li></ul>
   </section>
-  <footer class="cfa010d">
-    <div class="cdd0289 cd0e83f">
-      <p>Updated Nov 04, 2026</p>
-      <a href="#top">Back to top ↑</a>
+
+  <section class="learn" id="learn">
+    <p class="learn-h">Learn about the Polygon bridge</p>
+    <div class="lrow">
+      <details class="lcard" name="learn" id="overview"><summary><span>What is it</span><span class="chev" aria-hidden="true"></span></summary><div class="lbody"><h2>What a Polygon bridge does</h2>
+<p>A <strong>Polygon bridge</strong> moves tokens between Ethereum and Polygon PoS, a separate chain with its own blocks, validators and fees. Tokens do not physically travel: on a deposit they are locked or escrowed on one side and a matching token is made available on the other.</p>
+<h3>Who it is for</h3>
+<p>Anyone who wants to use apps on Polygon PoS with assets that start on Ethereum, or who wants to bring ETH, USDC, USDT or POL back to Ethereum. This page is an interface for that: you pick a direction, a token and an amount, review the quote, and sign.</p>
+<h3>Two chains, two gas tokens</h3>
+<p>Ethereum gas is paid in ETH. Gas on Polygon PoS is paid in POL, the token formerly known as MATIC. You need a little of each, depending on which side you transact on. See the <a href="https://docs.polygon.technology/pos/" target="_blank" rel="nofollow noopener">Polygon PoS docs</a> for the network details.</p></div></details>
+
+      <details class="lcard" name="learn" id="compare"><summary><span>Native vs fast</span><span class="chev" aria-hidden="true"></span></summary><div class="lbody"><h2>Native bridge vs fast bridges</h2>
+<p>There are two broad ways to cross between Ethereum and Polygon PoS. The native bridge uses Polygon's own contracts and checkpoints. Third-party fast bridges use liquidity providers who front the funds on the destination chain.</p>
+<div class="tbl"><table><caption>Native Polygon PoS bridge vs third-party fast bridges</caption><thead><tr><th scope="col"></th><th scope="col">Native PoS bridge</th><th scope="col">Fast bridges</th></tr></thead><tbody><tr><th scope="row">Deposit to Polygon</th><td>Ethereum transaction, then a wait for the deposit to be recognised on Polygon</td><td>Usually quicker, paid out from the bridge's liquidity</td></tr><tr><th scope="row">Withdraw to Ethereum</th><td>Burn on Polygon, wait for a checkpoint, then an exit transaction on Ethereum</td><td>Often no separate claim step</td></tr><tr><th scope="row">Cost</th><td>Gas on both chains, no extra bridge margin</td><td>Gas plus a bridge fee or spread shown in the quote</td></tr><tr><th scope="row">Trust model</th><td>Polygon's own contracts and validator set</td><td>Adds the bridge's contracts and liquidity design</td></tr><tr><th scope="row">Token support</th><td>Tokens mapped by the PoS bridge</td><td>Depends on what the provider lists</td></tr></tbody></table></div>
+<h3>Which one to pick</h3>
+<p>If you are not in a hurry and want the fewest extra parties involved, the native route is the baseline. If time matters more than a bridge fee, a fast bridge can be worth comparing, but each one adds its own risk.</p></div></details>
+
+      <details class="lcard" name="learn" id="how"><summary><span>How to bridge</span><span class="chev" aria-hidden="true"></span></summary><div class="lbody"><h2>How to bridge between Ethereum and Polygon</h2>
+<h3>Step by step</h3>
+<ol>
+<li>Connect your wallet and choose the direction: Ethereum → Polygon PoS or Polygon PoS → Ethereum.</li>
+<li>Select the token (ETH, USDC, USDT, POL or another listed one) and enter the amount.</li>
+<li>Review the quote, the route and the estimated gas, and approve the token once if it is an ERC-20 and this is your first transfer of it.</li>
+<li>Sign the bridge transaction in your wallet and wait for it to confirm on the source chain.</li>
+<li>For native withdrawals to Ethereum, wait for the checkpoint, then sign the exit (claim) transaction on Ethereum to receive your tokens.</li>
+</ol>
+<h3>How long withdrawals take</h3>
+<p>Deposits to Polygon PoS are generally quicker than withdrawals. A native withdrawal has to be included in a checkpoint submitted to Ethereum before it can be claimed. That wait varies with network conditions and is typically measured in hours, not minutes, so treat any estimate as approximate.</p></div></details>
+
+      <details class="lcard" name="learn" id="fees"><summary><span>Fees &amp; gas</span><span class="chev" aria-hidden="true"></span></summary><div class="lbody"><h2>What bridging costs</h2>
+<h3>Gas on both chains</h3>
+<p>Each step is a separate transaction. Anything you sign on Ethereum is paid in ETH. Anything you sign on Polygon PoS is paid in POL (formerly MATIC). Withdrawing to Ethereum means a burn on Polygon and a later exit transaction on Ethereum, so you pay gas on both sides.</p>
+<h3>Bridge fee</h3>
+<p>The native route adds no bridge margin of its own, only network gas. Fast bridges typically charge a fee or build a spread into the output, which appears in the quote before you sign. Compare the amount you will receive, not only the headline fee.</p>
+<h3>Keep gas on both sides</h3>
+<p>Holding USDC or USDT does not pay for gas. Keep some ETH on Ethereum for the claim transaction and some POL on Polygon PoS to sign anything there, or your funds can sit waiting until you top up.</p></div></details>
+
+      <details class="lcard" name="learn" id="security"><summary><span>Security</span><span class="chev" aria-hidden="true"></span></summary><div class="lbody"><h2>Staying safe while bridging</h2>
+<h3>Non-custodial by design</h3>
+<p>You connect your own wallet and sign every transaction yourself. This interface builds the request and shows the quote. It never holds your funds or your keys.</p>
+<h3>Before you sign</h3>
+<ul>
+<li>Check the source chain, destination chain, token and amount in your wallet prompt before confirming.</li>
+<li>Verify token contract addresses; lookalike USDC and USDT tokens exist on every chain.</li>
+<li>Approve only the amount you need and revoke old allowances you no longer use. See how <a href="https://ethereum.org/en/bridges/" target="_blank" rel="nofollow noopener">bridges work and what risks they carry</a>.</li>
+<li>Start with a small test transfer on a route you have not used before.</li>
+<li>Bridges rely on smart contracts and validators, so risk is never zero.</li>
+</ul></div></details>
+
+      <details class="lcard" name="learn" id="faq"><summary><span>FAQ</span><span class="chev" aria-hidden="true"></span></summary><div class="lbody lfaq"><h2>Polygon Bridge FAQ</h2>
+<h3>What is the Polygon bridge?</h3>
+<p>The Polygon bridge moves tokens between Ethereum and Polygon PoS. You lock or burn a token on one chain and receive the matching token on the other. This page is a non-custodial interface for that: you sign every transaction from your own wallet.</p>
+<h3>Which token pays gas on Polygon PoS?</h3>
+<p>Gas on Polygon PoS is paid in POL, which was previously called MATIC. You need a small POL balance to sign transactions on Polygon, and ETH on Ethereum for the Ethereum side.</p>
+<h3>Why does withdrawing from Polygon to Ethereum take longer?</h3>
+<p>A native withdrawal must wait for a checkpoint that records the Polygon burn on Ethereum. After that you send an exit (claim) transaction on Ethereum. The wait varies and is usually in the range of hours, so do not rely on an exact time.</p>
+<h3>Do I have to claim my tokens on Ethereum?</h3>
+<p>On the native PoS bridge, yes. Once the checkpoint has landed, a second transaction on Ethereum releases your tokens and costs ETH gas. Some fast bridges deliver funds without a separate claim step, at the price of a bridge fee.</p>
+<h3>Is the native bridge or a fast bridge better for me?</h3>
+<p>It depends on what you value. The native bridge has no extra bridge margin but withdrawals take longer, while fast bridges can be quicker but add a fee and another set of contracts to trust. Compare the received amount in the quote before choosing.</p>
+<h3>Can I bridge USDC and USDT, not only ETH and POL?</h3>
+<p>Yes, ERC-20 tokens such as USDC and USDT are supported on listed routes, along with ETH and POL. The first transfer of an ERC-20 from a wallet usually needs a one-time approval transaction. Check that the token address matches the one you expect.</p></div></details>
     </div>
-  </footer>
-  <script>
-    (() => {
-      const amount = document.getElementById('amount');
-      const result = document.getElementById('result');
-      const fee = document.getElementById('fee');
-      const duration = document.getElementById('duration');
-      const error = document.getElementById('amount-error');
-      const format = new Intl.NumberFormat('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      const calculate = () => {
-        const value = amount.valueAsNumber;
-        if (!amount.validity.valid || !Number.isFinite(value)) {
-          amount.setAttribute('aria-invalid', 'true');
-          error.textContent = 'Enter an amount from 0.01 to 1,000,000,000,000 with up to two decimal places.';
-          error.hidden = false;
-          result.textContent = '—';
-          fee.textContent = '—';
-          duration.textContent = '—';
-          return;
-        }
-        amount.removeAttribute('aria-invalid');
-        error.hidden = true;
-        error.textContent = '';
-        const amountCents = Math.round(value * 100);
-        const feeCents = Math.min(amountCents, Math.round(25 + amountCents * 0.003));
-        const minutes = Math.min(12, 2 + Math.ceil(value / 2500));
-        result.textContent = format.format((amountCents - feeCents) / 100) + ' units';
-        fee.textContent = format.format(feeCents / 100) + ' units';
-        duration.textContent = minutes + '–' + (minutes + 2) + ' min';
-      };
-      amount.addEventListener('input', calculate);
-      calculate();
-    })();
-  </script>
-</body>
-</html>
+  </section>
+</main>
+
+<footer>
+  <div class="foot"><span>&copy; 2026 Polygon Bridge</span><span class="sep">&middot;</span><a href="legal.html#privacy">Privacy</a><span class="sep">&middot;</span><a href="legal.html#terms">Terms</a><span class="sep">&middot;</span><span>Non-custodial &middot; Polygon PoS</span></div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var tabs=[].slice.call(document.querySelectorAll('.tab'));
+tabs.forEach(function(t){t.addEventListener('click',function(){tabs.forEach(function(x){x.classList.toggle('on',x===t);});});});
+
+var toast=document.getElementById('toast'),tT;
+function notify(m){toast.textContent=m;toast.classList.add('show');clearTimeout(tT);tT=setTimeout(function(){toast.classList.remove('show');},3000);}
+[].slice.call(document.querySelectorAll('[data-toast]')).forEach(function(b){b.addEventListener('click',function(){notify(b.getAttribute('data-toast'));});});
+
+function openHash(){var id=location.hash.slice(1);if(!id)return;var c=document.getElementById(id);if(c&&c.matches&&c.matches('.lcard[name="learn"]'))c.open=true;}
+window.addEventListener('hashchange',openHash);openHash();
+[].slice.call(document.querySelectorAll('.nlinks a')).forEach(function(a){a.addEventListener('click',function(){var c=document.getElementById(a.getAttribute('href').slice(1));if(c&&c.matches('.lcard'))c.open=true;});});
+})();
+</script>
+</body></html>
